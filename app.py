@@ -164,22 +164,75 @@ def create_draft(text, image_url=None, schedule=None, page_id=None, images=None,
     Path(CALENDAR).write_text(json.dumps(cal, ensure_ascii=False, indent=2), encoding="utf-8")
     return post
 
+def _resolve_page_token(target_page):
+    """หา page token ที่ยังใช้ได้ของเพจเป้าหมาย
+
+    ลำดับ: token จาก env (อัปเดตบน Render ได้โดยไม่ต้องแก้โค้ด) → page_token ในโค้ด (legacy)
+    ทุกตัวจะถูก "ตรวจจริง" ก่อนใช้ เพื่อไม่ให้เอา token ที่หมดอายุ/โดน invalidate ไปโพสต์
+    คืน "" ถ้าไม่มีตัวไหนใช้ได้
+    """
+    import urllib.request, urllib.parse
+    page_cfg = PAGES.get(target_page, {})
+    names = []
+    n1 = page_cfg.get("user_token_env", "META_ACCESS_TOKEN")
+    if n1:
+        names.append(n1)
+    if "META_ACCESS_TOKEN" not in names:
+        names.append("META_ACCESS_TOKEN")
+    errors = []
+
+    def _usable(tok):
+        """ตรวจว่า tok ใช้กับเพจเป้าหมายได้จริง (ใช้ได้ทั้งแบบ user token และ page token)"""
+        q = f"https://graph.facebook.com/v23.0/{target_page}?fields=id&access_token={urllib.parse.quote(tok)}"
+        r = json.loads(urllib.request.urlopen(q, timeout=25).read().decode())
+        return str(r.get("id", "")) == str(target_page)
+
+    for name in names:
+        tok = (os.environ.get(name, "") or "").strip()
+        if not tok:
+            continue
+        # (a) token เป็น page token ของเพจนี้อยู่แล้ว → ใช้ได้เลย
+        try:
+            if _usable(tok):
+                return tok
+        except Exception as e:
+            errors.append(f"{name}: {e}")
+        # (b) เป็น user token ของแอดมิน → แลกเป็น page token ผ่าน /me/accounts
+        try:
+            q = f"https://graph.facebook.com/v23.0/me/accounts?fields=id,access_token&access_token={urllib.parse.quote(tok)}"
+            r = json.loads(urllib.request.urlopen(q, timeout=25).read().decode())
+            hit = next((p["access_token"] for p in r.get("data", []) if str(p.get("id")) == str(target_page)), "")
+            if hit:
+                return hit
+            errors.append(f"{name}: /me/accounts ไม่มีเพจ {target_page}")
+        except Exception as e:
+            errors.append(f"{name}: /me/accounts {e}")
+    # (c) legacy page_token ในโค้ด — ใช้เฉพาะถ้าผ่านการตรวจแล้ว
+    legacy = page_cfg.get("page_token") or ""
+    if legacy:
+        try:
+            if _usable(legacy):
+                return legacy
+            errors.append("page_token ในโค้ด: ใช้ไม่ได้แล้ว (หมดอายุ/โดน invalidate)")
+        except Exception as e:
+            errors.append(f"page_token ในโค้ด: {e}")
+    print(f"[TOKEN] resolve ไม่สำเร็จเพจ {target_page} -> {' | '.join(errors)}")
+    return ""
+
+
 def post_to_facebook(text, image_url=None, schedule=None, page_id=None, images=None, videos=None):
     """โพสต์จริงผ่าน Graph API - รองรับรูปเดียว/หลายรูป/วิดีโอ ทั้ง URL และไฟล์ local และหลายเพจ"""
     import urllib.request, urllib.parse
     target_page = page_id or PAGE_ID
-    page_cfg = PAGES.get(target_page, {})
-    # ลองใช้ page_token ที่เก็บไว้ก่อน (สำหรับ GETUP DEAL)
-    pt = page_cfg.get("page_token")
+    pt = _resolve_page_token(target_page)
     if not pt:
-        user_token = os.environ.get(page_cfg.get("user_token_env", "META_ACCESS_TOKEN"), "") or os.environ.get("META_ACCESS_TOKEN", "")
-        if not user_token:
-            return {"error": "META_ACCESS_TOKEN not set"}
-        try:
-            r = json.loads(urllib.request.urlopen(f"https://graph.facebook.com/v23.0/me/accounts?fields=id,access_token&access_token={user_token}").read().decode())
-            pt = next(p["access_token"] for p in r["data"] if p["id"] == target_page)
-        except Exception as e:
-            return {"error": str(e)}
+        return {
+            "error": (
+                f"ไม่พบ page token ที่ใช้ได้สำหรับเพจ {target_page} — "
+                "ตรวจ env META_ACCESS_TOKEN / META_ACCESS_TOKEN_GETUPDEAL "
+                "(ต้องเป็น user token ของบัญชีที่เป็นแอดมิน/แก้ไขเพจ)"
+            )
+        }
     imgs = list(images or []) or ([image_url] if image_url else [])
     vids = list(videos or [])
     if vids:
