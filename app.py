@@ -48,10 +48,11 @@ def _load_pages_from_config():
 
 PAGES = _load_pages_from_config() or {
     "104158371681569": {"name": "ก๊อดเองแม่ตั้งให้", "page_token": "", "user_token_env": "META_ACCESS_TOKEN"},
-    "788732444316483": {"name": "GETUP DEAL", "page_token": "EAAOEO2TluZCYBTWF6kwb7O02tOjEZAXqlIxhyZA34vT9BVB1DZAzTETwP8ZCgZCSf6fJqfVHhi4O5ina0au0bpGZATPcVPWlhD10nS2dU7rYwqDAP3wou3dFK7baMZCIOLIjXkXrZAtlSwww5dgNNRCpANEhfLi8nqPUlVNRYv4m9EZBc9POSuZC1wVQIH4VhYaORbvuBJaZCvUjt5383WuaBc1AWoGUIZBWOMT2EnsJYygHOWZBoZD", "user_token_env": "META_ACCESS_TOKEN_GETUPDEAL"}
+    "788732444316483": {"name": "GETUP DEAL", "page_token": "EAAOEO2TluZCYBTfklmFDhy09NgDa3maSCSZBA3jYffkKzMskc4vXJS4Xroa0QTYVuPI1mSn7hL48i5zvqweYKr9KClbA2neXuaJwZCPnhpvZAnKRpF82RL3p8dsu0mUjZAsMMgl9zY9kW5IOSZCymsIOZCAGJLZCHvij0PW2Q8qalrWRlKyiPMc4hFWVRka3ZCnOA", "user_token_env": "META_ACCESS_TOKEN_GETUPDEAL"}
 }
-# GETUP DEAL page_token = page access token ของเพจโดยตรง (/me = 788732444316483) - อัปเดต 27 Dec 2026
-# ตัวเก่า (EAAOEO2TluZCYBSh4k6...) ตายจาก user 989815560846326 แล้ว (OAuth 190/460) ถูกแทนที่ด้วยตัวบน
+# GETUP DEAL page_token = page access token ของเพจโดยตรง (/me = 788732444316483) - อัปเดต 28 Dec 2026
+# ตัวก่อนหน้า (EAAOEO2TluZCYBTWF6k...) โดน invalidate กลางทาง (Graph คืน 400 ทุก fields) -> แทนที่ด้วยตัวบน
+# ตัวเก่าสุด (EAAOEO2TluZCYBSh4k6...) ตายจาก user 989815560846326 (OAuth 190/460)
 PAGE_ID = "104158371681569"  # ค่าเริ่มต้น
 FORCE_PAGE_ID = __import__("os").environ.get("FORCE_PAGE_ID") or __import__("os").environ.get("DEFAULT_PAGE_ID")  # ถ้าตั้งไว้จะล็อคเพจเดียวไม่ถามเลือก
 if FORCE_PAGE_ID:
