@@ -783,6 +783,88 @@ if HAS_LINE:
     def ping():
         return "OK", 200
 
+    # ===== Cron: ตรวจอายุ token รายวัน =====
+    ADMIN_UID_FILE = BASE / "admin_uid.json"
+
+    def _save_admin_uid(uid):
+        try:
+            ADMIN_UID_FILE.write_text(json.dumps({"uid": uid}, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
+    def _load_admin_uid():
+        try:
+            return (json.loads(ADMIN_UID_FILE.read_text(encoding="utf-8")) or {}).get("uid") or ""
+        except Exception:
+            return ""
+
+    @app.route("/cron/token-check", methods=["GET"])
+    def cron_token_check():
+        """ตรวจอายุ token ทุกตัว + ทดสอบ resolve จริงกับเพจเป้าหมาย
+        ถ้าพบปัญหา/ใกล้หมดอายุ (<=7 วัน) -> push เตือนไป LINE ของแอดมิน
+
+        เรียกโดย cron ทุกวัน:  GET /cron/token-check?k=<key>
+        key = sha256("getup:" + LINE_CHANNEL_SECRET)[:24]   (ไม่ต้องตั้ง env เพิ่ม)
+        """
+        import hashlib, time, urllib.request, urllib.parse
+        secret = os.environ.get("LINE_CHANNEL_SECRET", "") or ""
+        want = hashlib.sha256(("getup:" + secret).encode()).hexdigest()[:24]
+        if not secret or request.args.get("k", "") != want:
+            return {"error": "forbidden"}, 403
+        now = int(time.time())
+        report, warn = [], []
+        target = FORCE_PAGE_ID or PAGE_ID
+        # ตรวจเฉพาะ env ที่เพจเป้าหมายต้องใช้ (กันเตือนฟรีทุกวันจาก env ของเพจอื่น)
+        need = [PAGES.get(target, {}).get("user_token_env") or "META_ACCESS_TOKEN"]
+        if "META_ACCESS_TOKEN" not in need:
+            need.append("META_ACCESS_TOKEN")   # ตัวสำรองอัตโนมัติของ _resolve_page_token
+        for idx, name in enumerate(need):
+            primary = (idx == 0)
+            tok = (os.environ.get(name, "") or "").strip()
+            if not tok:
+                report.append({"env": name, "set": False, "primary": primary})
+                if primary:
+                    warn.append(f"{name}: ยังไม่ได้ตั้งค่าใน env (เพจเป้าหมายใช้ตัวนี้)")
+                continue
+            item = {"env": name, "set": True, "primary": primary}
+            try:
+                q = (f"https://graph.facebook.com/v23.0/debug_token"
+                     f"?input_token={urllib.parse.quote(tok)}&access_token={urllib.parse.quote(tok)}")
+                d = json.loads(urllib.request.urlopen(q, timeout=25).read().decode()).get("data", {})
+                exp = int(d.get("expires_at") or 0)          # 0 = ไม่หมดอายุ
+                dae = int(d.get("data_access_expires_at") or 0)
+                cands = [x for x in (exp, dae) if x]
+                days = round((min(cands) - now) / 86400, 1) if cands else None
+                item.update({"is_valid": d.get("is_valid"), "expires_at": exp, "days_left": days})
+                if d.get("is_valid") is False:
+                    warn.append(f"{name}: token ใช้ไม่ได้แล้ว (invalid)")
+                elif days is not None and days <= 7:
+                    warn.append(f"{name}: เหลือ {days} วัน")
+            except Exception as e:
+                item["error"] = str(e)
+                warn.append(f"{name}: debug_token ไม่สำเร็จ ({e})")
+            report.append(item)
+        # ทดสอบจริง: ระบบหา page token เจอไหม
+        try:
+            got = _resolve_page_token(target)
+            report.append({"resolve": "ok" if got else "fail", "page": target})
+            if not got:
+                warn.append(f"resolve page token ไม่สำเร็จสำหรับเพจ {target}")
+        except Exception as e:
+            warn.append(f"resolve error: {e}")
+        pushed = False
+        if warn:
+            msg = ("⚠️ [cron] ตรวจ token พบปัญหา:\n- " + "\n- ".join(warn) +
+                   "\n\n📖 วิธีต่ออายุ: docs/token-runbook.md")
+            uid = _load_admin_uid()
+            if uid and line_api:
+                try:
+                    line_api.push_message(uid, TextMessage(text=msg))
+                    pushed = True
+                except Exception as e:
+                    report.append({"push_error": str(e)})
+        return {"ok": not warn, "warn": warn, "pushed": pushed, "report": report}
+
     @app.route("/", methods=["GET"])
     def index():
         return "LINE-FB Webhook running. POST /line-webhook for LINE.", 200
@@ -1007,6 +1089,7 @@ if HAS_LINE:
     def handle_text(event):
         text = event.message.text.strip()
         uid = event.source.user_id
+        _save_admin_uid(uid)   # เก็บไว้เป็นเป้าหมายแจ้งเตือน cron (ตรวจอายุ token)
 
         # === Rich Menu คำสั่งลัด 6 ปุ่ม (ต้องอยู่ก่อน logic อื่น) ===
         if text in ["✨ ต้องการโพสต์", "ต้องการโพสต์", "เริ่มต้นระบบ"]:
