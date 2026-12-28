@@ -183,38 +183,43 @@ def _resolve_page_token(target_page):
         names.append("META_ACCESS_TOKEN")
     errors = []
 
+    def _get(tok, path):
+        q = f"https://graph.facebook.com/v23.0{path}{'&' if '?' in path else '?'}access_token={urllib.parse.quote(tok)}"
+        return json.loads(urllib.request.urlopen(q, timeout=25).read().decode())
+
     def _usable(tok):
-        """ตรวจว่า tok ใช้กับเพจเป้าหมายได้จริง (ใช้ได้ทั้งแบบ user token และ page token)"""
-        q = f"https://graph.facebook.com/v23.0/{target_page}?fields=id&access_token={urllib.parse.quote(tok)}"
-        r = json.loads(urllib.request.urlopen(q, timeout=25).read().decode())
-        return str(r.get("id", "")) == str(target_page)
+        """คืน page token ของเพจเป้าหมายจาก tok ("" ถ้าไม่ใช่)
+
+        สำคัญ: ต้องตรวจด้วย /me ไม่ใช่ /<page_id> — การเรียก /<page_id>?fields=id
+        ผ่านกับ token อะไรก็ได้ (id เพจเป็นข้อมูลสาธารณะ) เลยทำให้ user token
+        ถูกเข้าใจผิดว่าเป็น page token แล้วเอาไปโพสต์ -> Facebook ตอบ
+        (#200) publish_actions are not available
+        """
+        me = str(_get(tok, "/me?fields=id").get("id", ""))
+        if me == str(target_page):
+            return tok                      # เป็น page token ของเพจเป้าหมายอยู่แล้ว
+        r = _get(tok, "/me/accounts?fields=id,access_token")   # เป็น user token ของแอดมิน
+        return next((p["access_token"] for p in r.get("data", [])
+                     if str(p.get("id")) == str(target_page)), "")
 
     for name in names:
         tok = (os.environ.get(name, "") or "").strip()
         if not tok:
             continue
-        # (a) token เป็น page token ของเพจนี้อยู่แล้ว → ใช้ได้เลย
         try:
-            if _usable(tok):
-                return tok
-        except Exception as e:
-            errors.append(f"{name}: {e}")
-        # (b) เป็น user token ของแอดมิน → แลกเป็น page token ผ่าน /me/accounts
-        try:
-            q = f"https://graph.facebook.com/v23.0/me/accounts?fields=id,access_token&access_token={urllib.parse.quote(tok)}"
-            r = json.loads(urllib.request.urlopen(q, timeout=25).read().decode())
-            hit = next((p["access_token"] for p in r.get("data", []) if str(p.get("id")) == str(target_page)), "")
+            hit = _usable(tok)
             if hit:
                 return hit
-            errors.append(f"{name}: /me/accounts ไม่มีเพจ {target_page}")
+            errors.append(f"{name}: ไม่ใช่ token ของเพจ {target_page} (/me ไม่ตรง)")
         except Exception as e:
-            errors.append(f"{name}: /me/accounts {e}")
-    # (c) legacy page_token ในโค้ด — ใช้เฉพาะถ้าผ่านการตรวจแล้ว
+            errors.append(f"{name}: {e}")
+    # legacy page_token ในโค้ด — ใช้เฉพาะถ้าผ่านการตรวจแล้ว
     legacy = page_cfg.get("page_token") or ""
     if legacy:
         try:
-            if _usable(legacy):
-                return legacy
+            hit = _usable(legacy)
+            if hit:
+                return hit
             errors.append("page_token ในโค้ด: ใช้ไม่ได้แล้ว (หมดอายุ/โดน invalidate)")
         except Exception as e:
             errors.append(f"page_token ในโค้ด: {e}")
