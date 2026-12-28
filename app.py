@@ -48,11 +48,17 @@ def _load_pages_from_config():
 
 PAGES = _load_pages_from_config() or {
     "104158371681569": {"name": "ก๊อดเองแม่ตั้งให้", "page_token": "", "user_token_env": "META_ACCESS_TOKEN"},
-    "788732444316483": {"name": "GETUP DEAL", "page_token": "EAAOEO2TluZCYBTfklmFDhy09NgDa3maSCSZBA3jYffkKzMskc4vXJS4Xroa0QTYVuPI1mSn7hL48i5zvqweYKr9KClbA2neXuaJwZCPnhpvZAnKRpF82RL3p8dsu0mUjZAsMMgl9zY9kW5IOSZCymsIOZCAGJLZCHvij0PW2Q8qalrWRlKyiPMc4hFWVRka3ZCnOA", "user_token_env": "META_ACCESS_TOKEN_GETUPDEAL"}
+    "788732444316483": {"name": "GETUP DEAL", "page_token": "", "user_token_env": "META_ACCESS_TOKEN_GETUPDEAL"}
 }
-# GETUP DEAL page_token = page access token ของเพจโดยตรง (/me = 788732444316483) - อัปเดต 28 Dec 2026
-# ตัวก่อนหน้า (EAAOEO2TluZCYBTWF6k...) โดน invalidate กลางทาง (Graph คืน 400 ทุก fields) -> แทนที่ด้วยตัวบน
-# ตัวเก่าสุด (EAAOEO2TluZCYBSh4k6...) ตายจาก user 989815560846326 (OAuth 190/460)
+# หมายเหตุ: token ทุกตัวเก็บที่ env เท่านั้น (ไม่ฝังในโค้ด)
+#   Render -> Environment -> META_ACCESS_TOKEN_GETUPDEAL (และ META_ACCESS_TOKEN)
+#   ต้องเป็น user token ของแอดมินเพจ หรือ page token ของเพจนั้นโดยตรง
+#   _resolve_page_token() จะตรวจ /me จริงก่อนใช้ และแลก user token -> page token ให้อัตโนมัติ
+#   คู่มือต่ออายุ: line-autopost-setup/docs/token-runbook.md
+# ประวัติ token ที่เคยฝัง (ตายแล้วทั้งหมด - เก็บไว้เทียบ log เท่านั้น):
+#   EAAOEO2TluZCYBTfklm... (user token 60 วัน, ย้ายขึ้น env แล้ว 28 Dec 2026)
+#   EAAOEO2TluZCYBTWF6k... (โดน invalidate -> Graph คืน 400)
+#   EAAOEO2TluZCYBSh4k6... (ตายจาก user 989815560846326 -> OAuth 190/460)
 PAGE_ID = "104158371681569"  # ค่าเริ่มต้น
 FORCE_PAGE_ID = __import__("os").environ.get("FORCE_PAGE_ID") or __import__("os").environ.get("DEFAULT_PAGE_ID")  # ถ้าตั้งไว้จะล็อคเพจเดียวไม่ถามเลือก
 if FORCE_PAGE_ID:
@@ -205,6 +211,7 @@ def _resolve_page_token(target_page):
     for name in names:
         tok = (os.environ.get(name, "") or "").strip()
         if not tok:
+            errors.append(f"{name}: ไม่ได้ตั้งค่าใน env")
             continue
         try:
             hit = _usable(tok)
@@ -236,8 +243,9 @@ def post_to_facebook(text, image_url=None, schedule=None, page_id=None, images=N
         return {
             "error": (
                 f"ไม่พบ page token ที่ใช้ได้สำหรับเพจ {target_page} — "
-                "ตรวจ env META_ACCESS_TOKEN / META_ACCESS_TOKEN_GETUPDEAL "
-                "(ต้องเป็น user token ของบัญชีที่เป็นแอดมิน/แก้ไขเพจ)"
+                "ตรวจ env META_ACCESS_TOKEN / META_ACCESS_TOKEN_GETUPDEAL บน Render "
+                "(ต้องเป็น user token ของแอดมินเพจ หรือ page token ของเพจนั้น) "
+                "ดูวิธีต่ออายุที่ docs/token-runbook.md"
             )
         }
     imgs = list(images or []) or ([image_url] if image_url else [])

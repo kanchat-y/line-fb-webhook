@@ -10,5 +10,5 @@
 # ต่ออายุ Token 60 วันทุก 2 เดือน:
 # 1. https://developers.facebook.com/tools/explorer/?app_id=1754294572508532 → Generate EAAG... (1 ชม.)
 # 2. แลก 60 วัน:
-# https://graph.facebook.com/oauth/access_token?grant_type=fb_exchange_token&client_id=1754294572508532&client_secret=a62b12021e733bfd1d38e2050a8bceee&fb_exchange_token=EAAG...
+# client_secret=<APP_SECRET> (ค่าจริงห้ามฝังในไฟล์/repo - เก็บที่ Facebook app settings + Render env)
 # 3. ได้ EAAY... 60 วัน → setx META_ACCESS_TOKEN "EAAY..." + Render → Environment → แก้ META_ACCESS_TOKEN → Save

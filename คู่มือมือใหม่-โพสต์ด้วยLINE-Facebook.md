@@ -54,7 +54,7 @@ git clone https://github.com/kanchat-y/line-fb-webhook.git
    - ไป https://developers.facebook.com/tools/explorer/?app_id=1754294572508532
    - เลือก App `Post_Automation` → เลือก `User Token` → ติ๊ก 5 ตัวบน → `Generate Access Token` → Copy `EAAG...` (อยู่ได้ 1 ชม.)
 5. แลกเป็น 60 วัน (ต้องมี App Secret):
-   - ไป `ข้อมูลพื้นฐาน` → ตรง `ข้อมูลลับของแอพ` กด `แสดง` → Copy `App Secret` (เช่น `a62b12021e733bfd1d38e2050a8bceee`)
+   - ไป `ข้อมูลพื้นฐาน` → ตรง `ข้อมูลลับของแอพ` กด `แสดง` → Copy `App Secret` (เช่น `<APP_SECRET>` — ห้ามฝังค่าจริงในไฟล์/repo)
    - เปิดเบราว์เซอร์วางลิงก์นี้ (แก้ 2 จุด):
      ```
      https://graph.facebook.com/oauth/access_token?grant_type=fb_exchange_token&client_id=1754294572508532&client_secret=APP_SECRET&fb_exchange_token=EAAG...
@@ -105,7 +105,7 @@ git clone https://github.com/kanchat-y/line-fb-webhook.git
    ```powershell
    $env:LINE_CHANNEL_SECRET="843336fe6197dbb102465d974b862570"
    $env:LINE_CHANNEL_ACCESS_TOKEN="ZZtMaUZiLY1Ud6a+6ofbA/4wVTIslIzDNfGNa+5FyqWtHRmomUk/StGpbOIGdsD/4GzIDwYN9LiBeimd6h24tIeR/8I4QR/oQJzbWjxKaE6Y2agKKhw3rmaO2RbqqwZos53incopjnwIJY+3BFPSzwdB04t89/1O/w1cDnyilFU="
-   $env:META_ACCESS_TOKEN="EAAY7hYjTZAXQBSbSiSf92yI205U1wpif8sOE20ag7Um1fW36nxNupv9KXFETWEHwsVluCk52CNZAnJTB865MJgiOYcKhn2mjreQSWdZBqJwDCmDgnVKQQFlXU30BpdSyN7Wx8GFY1BC3dZByFjLbYQ3MwxfGGeWPlOnqLRN6RcR5PewSsMYtHeyL9Y9m"
+   $env:META_ACCESS_TOKEN="<META_ACCESS_TOKEN 60 วัน - ค่าจริงเก็บที่ Render env เท่านั้น>"
    python app.py  # จะรันที่ http://127.0.0.1:8080
    ```
    ต้องเห็น `Running on http://127.0.0.1:8080`
@@ -149,7 +149,7 @@ git clone https://github.com/kanchat-y/line-fb-webhook.git
    - `Environment` → `Add` 3 ตัว (วางค่าจริงที่ได้จาก 1.1 และ 1.2):
      - `LINE_CHANNEL_SECRET` = `843336fe6197dbb102465d974b862570`
      - `LINE_CHANNEL_ACCESS_TOKEN` = `ZZtMaUZiLY1Ud6a+6ofbA/4wVTIslIzDNfGNa+5FyqWtHRmomUk/StGpbOIGdsD/4GzIDwYN9LiBeimd6h24tIeR/8I4QR/oQJzbWjxKaE6Y2agKKhw3rmaO2RbqqwZos53incopjnwIJY+3BFPSzwdB04t89/1O/w1cDnyilFU=`
-     - `META_ACCESS_TOKEN` = `EAAY7hYjTZAXQBSbSiSf92yI205U1wpif8sOE20ag7Um1fW36nxNupv9KXFETWEHwsVluCk52CNZAnJTB865MJgiOYcKhn2mjreQSWdZBqJwDCmDgnVKQQFlXU30BpdSyN7Wx8GFY1BC3dZByFjLbYQ3MwxfGGeWPlOnqLRN6RcR5PewSsMYtHeyL9Y9m` (อัน 60 วันเท่านั้น)
+     - `META_ACCESS_TOKEN` = `<META_ACCESS_TOKEN 60 วัน>` (ค่าจริงเก็บที่ Render env เท่านั้น)
 3. `Create Web Service` → รอ 1-2 นาที → สถานะ `Live` → จะได้ URL `https://line-fb-webhook.onrender.com`
    - ดู Logs ต้องเห็น `Listening at: http://0.0.0.0:10000` และ `Your service is live`
 
@@ -193,7 +193,7 @@ git clone https://github.com/kanchat-y/line-fb-webhook.git
 1. ไป https://developers.facebook.com/tools/explorer/?app_id=1754294572508532 → เลือก App → ติ๊ก 3 สิทธิ์ → `Generate Access Token` → Copy `EAAG...` (1 ชม.)
 2. เปิดเบราว์เซอร์วาง:
    ```
-   https://graph.facebook.com/oauth/access_token?grant_type=fb_exchange_token&client_id=1754294572508532&client_secret=a62b12021e733bfd1d38e2050a8bceee&fb_exchange_token=EAAG...
+   https://graph.facebook.com/oauth/access_token?grant_type=fb_exchange_token&client_id=1754294572508532&client_secret=<APP_SECRET>&fb_exchange_token=EAAG...
    ```
    เปลี่ยน `a62b...` (App Secret) และ `EAAG...` (อัน 1 ชม.) → Enter → จะได้ `EAAY...` 60 วัน
 3. อัปเดต:

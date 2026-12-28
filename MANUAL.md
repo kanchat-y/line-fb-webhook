@@ -135,7 +135,7 @@ npx localtunnel --port 8080
 3. Environment → Add:
    - `LINE_CHANNEL_SECRET=843336fe6197dbb102465d974b862570`
    - `LINE_CHANNEL_ACCESS_TOKEN=ZZtMaUZiLY1Ud6a+6ofbA/4wVTIslIzDNfGNa+5FyqWtHRmomUk/StGpbOIGdsD/4GzIDwYN9LiBeimd6h24tIeR/8I4QR/oQJzbWjxKaE6Y2agKKhw3rmaO2RbqqwZos53incopjnwIJY+3BFPSzwdB04t89/1O/w1cDnyilFU=`
-   - `META_ACCESS_TOKEN=EAAY7hYjTZAXQBSbSiSf92yI205U1wpif8sOE20ag7Um1fW36nxNupv9KXFETWEHwsVluCk52CNZAnJTB865MJgiOYcKhn2mjreQSWdZBqJwDCmDgnVKQQFlXU30BpdSyN7Wx8GFY1BC3dZByFjLbYQ3MwxfGGeWPlOnqLRN6RcR5PewSsMYtHeyL9Y9m` (อัน 60 วัน)
+   - `META_ACCESS_TOKEN=<META_ACCESS_TOKEN 60 วัน>` (ค่าจริงเก็บที่ Render → Environment เท่านั้น ห้ามฝังในไฟล์/โค้ด)
 4. Create → รอ 1 นาที → ได้ URL `https://line-fb-webhook.onrender.com`
 
 ### 2.3 ตั้ง LINE Webhook ชี้ไป Cloud
@@ -181,7 +181,7 @@ Token หมดทุก 60 วัน (`expires_at` ดูได้จาก `de
 1. Graph API Explorer → Generate `EAAG...` ใหม่ (1 ชม.)
 2. แลกเป็น 60 วัน:
 ```
-https://graph.facebook.com/oauth/access_token?grant_type=fb_exchange_token&client_id=1754294572508532&client_secret=a62b12021e733bfd1d38e2050a8bceee&fb_exchange_token=EAAG...
+https://graph.facebook.com/oauth/access_token?grant_type=fb_exchange_token&client_id=1754294572508532&client_secret=<APP_SECRET>&fb_exchange_token=EAAG...
 ```
 3. ได้ `EAAY...` ใหม่ → `setx META_ACCESS_TOKEN "EAAY..."` (เครื่อง) + Render → Environment → แก้ `META_ACCESS_TOKEN` → Save
 
